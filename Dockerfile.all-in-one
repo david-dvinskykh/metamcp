@@ -59,7 +59,7 @@ ARG PNPM_VERSION=10.29.3
 # chigwell/telegram-mcp @ main на 2026-07-27 12:47 (PR #168, exposed-tools-allowlist).
 # У ветки нет тегов и она активно движется — без пина пересборка молча меняет
 # версию сервера.
-ARG TELEGRAM_MCP_COMMIT=bb0bc20e955c3c22ec9a964e50cbb11958adaebf
+ARG TELEGRAM_MCP_COMMIT=9b55c788ca3f5b4c24e401dd1448feb3a261e973
 
 # david-dvinskykh/better-telegram-mcp — форк, а не PyPI-релиз n24q02m: именно
 # его звал конфиг сервера в MetaMCP (`uvx --from git+...@main`), и в нём есть
@@ -79,7 +79,7 @@ ARG BETTER_TELEGRAM_MCP_COMMIT=39f9eed045aae126a47c7a8f700d09341726abbe
 # конфиг сервера в MetaMCP звал готовую консольную команду вместо `uvx`.
 # Собственная зависимость пакета — mcp<2,>=1.29.0, отдельный `--with "mcp<2"`
 # ей не нужен.
-ARG MCP_SERVER_FETCH_VERSION=2026.12.5
+ARG MCP_SERVER_FETCH_VERSION=2026.12.11
 
 # curl-mcp — обёртка над самим бинарником curl: mcp-server-fetch умеет только
 # GET со сведением страницы в markdown, а этот сервер даёт POST, PUT, PATCH,
@@ -150,7 +150,7 @@ ARG PORTAINER_MCP_VERSION=0.7.0
 # (`lightpanda mcp`, stdio по умолчанию). 0.3.7 @ 2026-08-16 — последний
 # нумерованный релиз; тег nightly брать нельзя, он переписывается и образ
 # перестаёт быть воспроизводимым.
-ARG LIGHTPANDA_VERSION=1.0.7
+ARG LIGHTPANDA_VERSION=1.0.8
 
 # ===========================================================================
 # base — как в апстриме: uv + Node 20 + pnpm
@@ -333,8 +333,8 @@ ARG LIGHTPANDA_VERSION
 ARG TARGETARCH=""
 
 # SHA256 бинарников релиза 0.3.7, проверены вручную 2026-08-26.
-ARG SHA256_AMD64=955491863b0eec8c92a2093697205d331a8944174965ba3f772c67492e3a4d16
-ARG SHA256_ARM64=ab128c4ee3e4892781be117f0c1efe7ba00b71922fd12e507568ab4f48610511
+ARG SHA256_AMD64=7352e539aa1e2f86355a1e29f07c93f39567302f183f0bc2ec36ffc6f1792eaa
+ARG SHA256_ARM64=9f43f78b8737c4ac37b031a48b2943a9d81680a2c54bdca91d3db21517a981c8
 
 # Запуск скачанного бинарника проверяем только при нативной сборке: при
 # кросс-сборке в файле чужой ELF и exec падает на «Exec format error».
