@@ -59,7 +59,7 @@ ARG PNPM_VERSION=10.29.3
 # chigwell/telegram-mcp @ main на 2026-07-27 12:47 (PR #168, exposed-tools-allowlist).
 # У ветки нет тегов и она активно движется — без пина пересборка молча меняет
 # версию сервера.
-ARG TELEGRAM_MCP_COMMIT=c1adb0b41276e45cec30a277b413757a04b3c46e
+ARG TELEGRAM_MCP_COMMIT=db0b1944bb396c538b75e9e7befe54013c64a737
 
 # david-dvinskykh/better-telegram-mcp — форк, а не PyPI-релиз n24q02m: именно
 # его звал конфиг сервера в MetaMCP (`uvx --from git+...@main`), и в нём есть
@@ -150,7 +150,7 @@ ARG PORTAINER_MCP_VERSION=0.7.0
 # (`lightpanda mcp`, stdio по умолчанию). 0.3.7 @ 2026-08-16 — последний
 # нумерованный релиз; тег nightly брать нельзя, он переписывается и образ
 # перестаёт быть воспроизводимым.
-ARG LIGHTPANDA_VERSION=1.0.8
+ARG LIGHTPANDA_VERSION=1.0.9
 
 # ===========================================================================
 # base — как в апстриме: uv + Node 20 + pnpm
@@ -333,8 +333,8 @@ ARG LIGHTPANDA_VERSION
 ARG TARGETARCH=""
 
 # SHA256 бинарников релиза 0.3.7, проверены вручную 2026-08-26.
-ARG SHA256_AMD64=7352e539aa1e2f86355a1e29f07c93f39567302f183f0bc2ec36ffc6f1792eaa
-ARG SHA256_ARM64=9f43f78b8737c4ac37b031a48b2943a9d81680a2c54bdca91d3db21517a981c8
+ARG SHA256_AMD64=539417b087307056f3291b0792bfc4e50bec3cb408415b1fbc9af8ad66d58b06
+ARG SHA256_ARM64=af6c0a208abc64420b9d328e7eda5cf5da8e46d61862a74a4358b2368859a6b5
 
 # Запуск скачанного бинарника проверяем только при нативной сборке: при
 # кросс-сборке в файле чужой ELF и exec падает на «Exec format error».
