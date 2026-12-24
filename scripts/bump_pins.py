@@ -117,6 +117,10 @@ PINS = [
         lambda: git_head("https://github.com/david-dvinskykh/recipt-fetcher-mcp", "refs/heads/main"),
     ),
     Pin(
+        "PLAUD_MCP_COMMIT",
+        lambda: git_head("https://github.com/david-dvinskykh/plaud-mcp", "refs/heads/main"),
+    ),
+    Pin(
         "NOTION_PROXY_SEARCH_MCP_COMMIT",
         lambda: git_head("https://github.com/david-dvinskykh/notion-proxy-search-mcp", "refs/heads/main"),
     ),
@@ -229,7 +233,7 @@ def main() -> int:
             continue
 
         print(f"-> {pin.arg}: {old} -> {newest}")
-        changes.append(f"{pin.arg}: {old[:12]} -> {newest[:12]}" if len(newest) == 40
+        changes.append(f"{pin.arg}: {old[:12]} -> {newest[:12]}" if len(newest) in (40, 64)
                        else f"{pin.arg}: {old} -> {newest}")
 
     if not changes:

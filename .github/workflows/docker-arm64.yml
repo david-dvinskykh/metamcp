@@ -231,6 +231,7 @@ jobs:
             command -v mcp-server-fetch
             command -v curl-mcp
             command -v receipts-mcp
+            command -v plaud-mcp
             command -v notion-proxy-search-mcp
             command -v portainer-mcp
             command -v lightpanda
@@ -271,6 +272,11 @@ jobs:
             # должно быть записываемым, иначе шифрованный файл ключей не создать
             receipts-mcp -version
             test -w /var/lib/receipts-mcp
+            # plaud-mcp — сменяющаяся сессия лежит в /var/lib/plaud-mcp;
+            # libmp3lame нужен для перекодирования wav/m4a в mp3
+            plaud-mcp version
+            test -w /var/lib/plaud-mcp
+            ffmpeg -hide_banner -encoders 2>/dev/null | grep libmp3lame
             # notion-proxy-search-mcp — Go-бинарник плюс весовой блоб рядом.
             # Блоб проверяем по магии и размеру: COPY из билдера может доехать
             # обрезанным, и тогда сервер поднимется, а поиск молча останется
@@ -327,6 +333,18 @@ jobs:
           docker run --rm -i --entrypoint receipts-mcp "$IMAGE" </dev/null > /tmp/rc.out 2> /tmp/rc.err || true
           cat /tmp/rc.err
           grep -q 'serving MCP over stdio' /tmp/rc.err
+
+          # plaud-mcp: тоже go-sdk, поэтому держим stdin открытым, пока сервер
+          # отвечает. Вход в Plaud для списка инструментов не нужен.
+          (cat <<'JSONRPC'
+          {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}
+          {"jsonrpc":"2.0","method":"notifications/initialized"}
+          {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+          JSONRPC
+          sleep 5) | docker run --rm -i --entrypoint plaud-mcp "$IMAGE" > /tmp/plaud.out
+          head -c 300 /tmp/plaud.out
+          grep -q '"plaud_upload"' /tmp/plaud.out
+          grep -q '"plaud_transcribe"' /tmp/plaud.out
 
           # lightpanda-mcp — тот же случай: `command -v` не проверяет ни
           # динамические зависимости бинарника (нужен GLIBC_2.34), ни то, что
