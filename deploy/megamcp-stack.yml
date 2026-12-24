@@ -122,6 +122,9 @@ services:
       - one_zenwallet_data:/var/lib/one-zenwallet-mcp
       - gocardless_data:/var/lib/gocardless-mcp
       - receipts_data:/var/lib/receipts-mcp
+      # plaud-mcp: зашифрованная сессия Plaud. Токен обновления одноразовый,
+      # без тома после каждого обновления образа пришлось бы входить заново.
+      - plaud_data:/var/lib/plaud-mcp
       # notion-proxy-search держит здесь зеркало Notion (SQLite) и сокет
       # демона. Том обязателен и стоит дороже остальных: без него Docker
       # выдаёт на каждое пересоздание контейнера новый анонимный том (в образе
@@ -267,6 +270,8 @@ volumes:
   gocardless_data:
     driver: local
   receipts_data:
+    driver: local
+  plaud_data:
     driver: local
   notion_proxy_search_data:
     driver: local

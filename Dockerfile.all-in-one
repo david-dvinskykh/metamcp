@@ -20,6 +20,8 @@
 #   portainer-mcp      — strnad/portainer-mcp v0.6.1, Go-бинарник из релизов
 #   receipts-mcp       — david-dvinskykh/recipt-fetcher-mcp, Go, выгрузка чеков
 #                        (Lidl/Action/Allegro), сборка из исходников
+#   plaud-mcp          — david-dvinskykh/plaud-mcp, Go, записи Plaud: загрузка,
+#                        расшифровка, саммари; сборка из исходников
 #   lightpanda-mcp     — lightpanda-io/browser 0.3.7, встроенный MCP-режим
 #   notion-proxy-search— david-dvinskykh/notion-proxy-search-mcp, Go, зеркало
 #                        Notion в SQLite с гибридным поиском (int8-эмбеддинги +
@@ -97,6 +99,12 @@ ARG CURL_MCP_COMMIT=40b1d2676cc7a6b72ff1247fc27224a1607a4f68
 # (scripts/bump_pins.py) по main репозитория, а не рука.
 ARG RECEIPTS_MCP_REPO=https://github.com/david-dvinskykh/recipt-fetcher-mcp
 ARG RECEIPTS_MCP_COMMIT=f5f028a6cbc7b1e7e33d51c3a647d7a56993f588
+
+# david-dvinskykh/plaud-mcp — MCP-сервер Plaud (веб-API web.plaud.ai). Go, только
+# stdio. Пин по коммиту, двигает его тот же ночной автобамп. Репозиторий в формате
+# SHA-256: хэш длиной 64 знака, и git init в стадии сборки это учитывает.
+ARG PLAUD_MCP_REPO=https://github.com/david-dvinskykh/plaud-mcp
+ARG PLAUD_MCP_COMMIT=85829512bd991b137b73095d2b954687fabd05844951cd4a03a21a3121b0c3e4
 
 # david-dvinskykh/notion-proxy-search-mcp — зеркало Notion в SQLite с локальным
 # гибридным поиском (int8-эмбеддинги + BM25 + обход связей). Go, только stdio,
@@ -648,6 +656,32 @@ RUN set -eux; \
     test -x /out/receipts-mcp
 
 # ===========================================================================
+# plaud-mcp-builder — MCP-сервер Plaud, сборка из исходников на Go
+# ===========================================================================
+#
+# Тот же приём, что у receipts-mcp: стадия на BUILDPLATFORM, GOARCH из
+# TARGETARCH, Go кросс-компилирует сам, CGO не нужен. go.mod требует Go 1.26.
+#
+FROM --platform=${BUILDPLATFORM:-linux/amd64} golang:1.26-trixie AS plaud-mcp-builder
+
+ARG PLAUD_MCP_REPO
+ARG PLAUD_MCP_COMMIT
+ARG TARGETARCH=""
+
+WORKDIR /src
+RUN set -eux; \
+    git init -q --object-format=sha256 .; \
+    git remote add origin "${PLAUD_MCP_REPO}"; \
+    git fetch -q --depth 1 origin "${PLAUD_MCP_COMMIT}"; \
+    git checkout -q FETCH_HEAD; \
+    if [ -n "${TARGETARCH}" ]; then export GOARCH="${TARGETARCH}"; fi; \
+    CGO_ENABLED=0 GOOS=linux go build \
+      -trimpath \
+      -ldflags "-s -w -X main.version=${PLAUD_MCP_COMMIT}" \
+      -o /out/plaud-mcp .; \
+    test -x /out/plaud-mcp
+
+# ===========================================================================
 # lex-mcp-builder — офлайн-граф законодательства (tggo/lex), сборка на Go
 # ===========================================================================
 #
@@ -773,9 +807,12 @@ LABEL org.opencontainers.image.title="MetaMCP custom"
 # curl нужен curl-mcp: сервер не реализует HTTP сам, а зовёт бинарник. В
 # стадии base он уже стоит, но при METAMCP_BASE=prebuilt runner наследуется от
 # чужого образа, где его может не быть, — поэтому ставим здесь явно.
+#
+# ffmpeg нужен plaud-mcp: Plaud принимает только mp3, ogg и opus, остальные
+# форматы сервер перекодирует сам. Без него такие загрузки вернут ошибку.
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends python3 curl; \
+    apt-get install -y --no-install-recommends python3 curl ffmpeg; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 
@@ -913,6 +950,15 @@ COPY --from=curl-mcp-builder /out/curl-mcp /usr/local/lib/curl-mcp/curl-mcp
 # при каждом пересоздании контейнера.
 COPY --from=receipts-mcp-builder /out/receipts-mcp /usr/local/lib/receipts-mcp/receipts-mcp
 
+# --- plaud-mcp ------------------------------------------------------------
+#
+# В конфигурации сервера в MetaMCP: команда `plaud-mcp`, без аргументов,
+# PLAUD_REFRESH_TOKEN для первого входа и PLAUD_TIMEZONE. Токен обновления
+# одноразовый: дальше сервер хранит сменяющуюся сессию сам, в зашифрованном
+# файле в PLAUD_STATE_DIR. Поэтому каталог обязан лежать под именованным томом —
+# без него после пересоздания контейнера придётся входить заново.
+COPY --from=plaud-mcp-builder /out/plaud-mcp /usr/local/lib/plaud-mcp/plaud-mcp
+
 # --- notion-proxy-search --------------------------------------------------
 #
 # В конфигурации сервера в MetaMCP: команда `notion-proxy-search-mcp`, без
@@ -985,8 +1031,8 @@ COPY --from=lightpanda-fetcher /tmp/lightpanda /usr/local/lib/lightpanda/lightpa
 # конфигурации сервера, если телеметрию захочется вернуть.
 #
 RUN set -eux; \
-    mkdir -p /var/lib/portainer-mcp /var/lib/zenmoney-mcp-ddvin /var/lib/one-zenwallet-mcp /var/lib/lightpanda /var/lib/gocardless-mcp /var/lib/curl-mcp/downloads /var/lib/receipts-mcp /var/lib/notion-proxy-search-mcp /var/lib/ops-mcp/devloop /var/lib/bring-mcp /var/lib/lex-mcp; \
-    chown -R 1001:1001 /var/lib/portainer-mcp /var/lib/zenmoney-mcp-ddvin /var/lib/one-zenwallet-mcp /var/lib/lightpanda /var/lib/gocardless-mcp /var/lib/curl-mcp /var/lib/receipts-mcp /var/lib/notion-proxy-search-mcp /var/lib/ops-mcp /var/lib/bring-mcp /var/lib/lex-mcp; \
+    mkdir -p /var/lib/portainer-mcp /var/lib/zenmoney-mcp-ddvin /var/lib/one-zenwallet-mcp /var/lib/lightpanda /var/lib/gocardless-mcp /var/lib/curl-mcp/downloads /var/lib/receipts-mcp /var/lib/plaud-mcp /var/lib/notion-proxy-search-mcp /var/lib/ops-mcp/devloop /var/lib/bring-mcp /var/lib/lex-mcp; \
+    chown -R 1001:1001 /var/lib/portainer-mcp /var/lib/zenmoney-mcp-ddvin /var/lib/one-zenwallet-mcp /var/lib/lightpanda /var/lib/gocardless-mcp /var/lib/curl-mcp /var/lib/receipts-mcp /var/lib/plaud-mcp /var/lib/notion-proxy-search-mcp /var/lib/ops-mcp /var/lib/bring-mcp /var/lib/lex-mcp; \
     \
     printf '%s\n' \
       '#!/bin/sh' \
@@ -1046,6 +1092,14 @@ RUN set -eux; \
     printf '%s\n' \
       '#!/bin/sh' \
       'set -e' \
+      'export PLAUD_STATE_DIR="${PLAUD_STATE_DIR:-/var/lib/plaud-mcp}"' \
+      'cd /var/lib/plaud-mcp' \
+      'exec /usr/local/lib/plaud-mcp/plaud-mcp "$@"' \
+      > /usr/local/bin/plaud-mcp; \
+    \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'set -e' \
       'export NPS_DATA_DIR="${NPS_DATA_DIR:-/var/lib/notion-proxy-search-mcp}"' \
       'export NPS_MODEL="${NPS_MODEL:-/usr/local/lib/notion-proxy-search-mcp/model.npse}"' \
       'cd "$NPS_DATA_DIR"' \
@@ -1094,6 +1148,7 @@ RUN set -eux; \
       /usr/local/bin/gocardless-mcp \
       /usr/local/bin/curl-mcp \
       /usr/local/bin/receipts-mcp \
+      /usr/local/bin/plaud-mcp \
       /usr/local/bin/notion-proxy-search-mcp \
       /usr/local/bin/lex-mcp \
       /usr/local/bin/lightpanda \
@@ -1127,7 +1182,7 @@ USER nextjs
 
 EXPOSE 12008
 
-VOLUME ["/var/lib/portainer-mcp", "/var/lib/zenmoney-mcp-ddvin", "/var/lib/one-zenwallet-mcp", "/var/lib/gocardless-mcp", "/var/lib/receipts-mcp", "/var/lib/notion-proxy-search-mcp", "/var/lib/ops-mcp", "/var/lib/lex-mcp"]
+VOLUME ["/var/lib/portainer-mcp", "/var/lib/zenmoney-mcp-ddvin", "/var/lib/one-zenwallet-mcp", "/var/lib/gocardless-mcp", "/var/lib/receipts-mcp", "/var/lib/plaud-mcp", "/var/lib/notion-proxy-search-mcp", "/var/lib/ops-mcp", "/var/lib/lex-mcp"]
 
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:12008/health || exit 1
