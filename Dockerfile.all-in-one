@@ -61,7 +61,7 @@ ARG PNPM_VERSION=10.29.3
 # chigwell/telegram-mcp @ main на 2026-07-27 12:47 (PR #168, exposed-tools-allowlist).
 # У ветки нет тегов и она активно движется — без пина пересборка молча меняет
 # версию сервера.
-ARG TELEGRAM_MCP_COMMIT=bfa4ca5e60279d15fd5c59da202e66570329fa3f
+ARG TELEGRAM_MCP_COMMIT=9b959269fa1cbee048d7388baef57e3ec7d79fc1
 
 # david-dvinskykh/better-telegram-mcp — форк, а не PyPI-релиз n24q02m: именно
 # его звал конфиг сервера в MetaMCP (`uvx --from git+...@main`), и в нём есть
@@ -104,7 +104,7 @@ ARG RECEIPTS_MCP_COMMIT=f5f028a6cbc7b1e7e33d51c3a647d7a56993f588
 # stdio. Пин по коммиту, двигает его тот же ночной автобамп. Репозиторий в формате
 # SHA-256: хэш длиной 64 знака, и git init в стадии сборки это учитывает.
 ARG PLAUD_MCP_REPO=https://github.com/david-dvinskykh/plaud-mcp
-ARG PLAUD_MCP_COMMIT=85829512bd991b137b73095d2b954687fabd05844951cd4a03a21a3121b0c3e4
+ARG PLAUD_MCP_COMMIT=667818c77401e9372cb7464913021ea3e735393117ed94d26790924dd08b98c6
 
 # david-dvinskykh/notion-proxy-search-mcp — зеркало Notion в SQLite с локальным
 # гибридным поиском (int8-эмбеддинги + BM25 + обход связей). Go, только stdio,
